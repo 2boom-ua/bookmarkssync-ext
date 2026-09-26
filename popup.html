@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookmarks Sync</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+<header class="pop-head">
+	<div class="brand">
+		<img src="icons/icon32.png" alt="" width="20" height="20">
+		<span>Bookmarks Sync</span>
+	</div>
+</header>
+
+<main class="pop-body">
+
+<section id="form-section" class="form">
+	<div class="field">
+		<label for="server_url">Server URL</label>
+		<input type="url" id="server_url" placeholder="https://bookmark-sync.example.com" autocomplete="off">
+	</div>
+
+	<div class="field">
+		<label for="password">Password</label>
+		<input type="password" id="password" autocomplete="current-password">
+	</div>
+
+	<div class="field">
+		<label for="slot">Slot</label>
+		<select id="slot">
+			<option value="chrome">Slot 1</option>
+			<option value="edge">Slot 2</option>
+		</select>
+	</div>
+
+	<div class="field">
+		<label for="interval_minutes">Sync every</label>
+		<div class="range-wrap">
+			<input type="range" id="interval_minutes" min="0" max="5" step="1" value="0">
+			<span class="range-badge" id="interval_value">5m</span>
+		</div>
+	</div>
+
+	<div class="field checkbox">
+		<label>
+			<input type="checkbox" id="auto_enabled">
+			<span>Automatic sync</span>
+		</label>
+	</div>
+
+	<div id="error" class="error"></div>
+
+	<div class="actions">
+		<button id="save" class="btn primary" type="button">Save</button>
+		<button id="sync" class="btn success" type="button">Sync now</button>
+	</div>
+</section>
+
+<section id="meta-section" class="meta">
+	<div class="meta-row">
+		<span class="meta-label">Last sync</span>
+		<span class="meta-value" id="last_sync">never</span>
+	</div>
+	<div class="meta-row">
+		<span class="meta-label">Status</span>
+		<span class="meta-value" id="last_status">idle</span>
+	</div>
+	<div class="meta-row" id="error_row">
+		<span class="meta-label">Error</span>
+		<span class="meta-value" id="last_error"></span>
+	</div>
+</section>
+
+<section id="conflict-section" class="conflict hidden">
+	<p class="conflict-note">
+		The server blocked a mass deletion. This usually means the local bookmarks
+		were cleared or the profile was reset.
+	</p>
+	<div class="actions">
+		<button id="force" class="btn danger" type="button">Force sync</button>
+	</div>
+</section>
+
+</main>
+
+<script type="module" src="popup.js"></script>
+</body>
+</html>
