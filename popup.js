@@ -84,7 +84,7 @@ function validate() {
 	}
 	if (!el.password.value) return "Password is required";
 	var slot = el.slot.value;
-	if (slot !== "chrome" && slot !== "edge") return "Slot is required";
+	if (slot !== "slot1" && slot !== "slot2") return "Slot is required";
 	return "";
 }
 
@@ -157,7 +157,7 @@ async function loadSettings() {
 	]);
 	el.serverUrl.value = stored.server_url || "";
 	el.password.value = stored.password || "";
-	el.slot.value = stored.slot || "chrome";
+	el.slot.value = stored.slot || "slot1";
 	el.interval.value = sliderFromInterval(stored.interval_minutes || 5);
 	el.intervalValue.textContent = formatInterval(intervalFromSlider(el.interval.value));
 	el.autoEnabled.checked = !!stored.auto_enabled;

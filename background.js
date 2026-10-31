@@ -25,7 +25,7 @@ async function readConfig() {
 	return {
 		serverUrl: stored.server_url || "",
 		password: stored.password || "",
-		slot: stored.slot || "chrome",
+		slot: stored.slot || "slot1",
 		intervalMinutes: Number(stored.interval_minutes) || 5,
 		autoEnabled: !!stored.auto_enabled
 	};
