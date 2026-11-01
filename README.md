@@ -41,11 +41,17 @@ Open the extension popup by clicking its toolbar icon.
 |---|---|
 | **Server URL** | Full URL of the server, e.g. `https://bookmarks.example.com`. No trailing slash. |
 | **Password** | The same password used to sign in to the web UI. |
-| **Slot** | `Slot 1` for the first browser profile, `Slot 2` for the second. The slot is a label, not a browser name. |
+| **Slot** | `Slot 1` … `Slot 8`. A slot is a server-side label, not a browser name. See the *Slots* section below. |
 | **Sync every** | Interval between automatic syncs: 5m / 10m / 15m / 30m / 1h / 2h. |
 | **Automatic sync** | When enabled, the extension syncs on bookmark events and on the timer. |
 
 Click **Save**, then **Sync now** to do an initial sync.
+
+The extension automatically reads the browser account email (via
+`chrome.identity.getProfileUserInfo`) and sends it to the server as the
+slot's **comment**. This email is shown in the web UI under each slot. If
+the browser is not signed in, or `identity.email` is not available, the
+comment is sent empty.
 
 ---
 
@@ -64,7 +70,8 @@ Each sync:
 2. Sends it to the server via `POST /sync`.
 3. Receives `add` and `remove` lists.
 4. Applies them locally (`chrome.bookmarks.create` / `chrome.bookmarks.remove`).
-5. Sends `POST /sync/ack` with the `sync_id` from the server.
+5. Sends `POST /sync/ack` with the `sync_id` from the server and the
+   account email as `comment`.
 
 Local changes made by the extension itself are suppressed to avoid loops.
 
@@ -72,14 +79,50 @@ Local changes made by the extension itself are suppressed to avoid loops.
 
 ## Slots
 
-A **slot** is a server-side label for one browser profile. It is not the
-browser name. Two profiles of the same browser can use different slots, and
-two different browsers can use the same slot if they are meant to share
-bookmarks.
+A **slot** is a server-side channel for one browser profile. The server has
+eight slots: `slot1` … `slot8`. The popup shows them as **Slot 1** …
+**Slot 8**.
 
-The server distinguishes slots by internal identifiers `chrome` and `edge`
-(the popup shows them as *Slot 1* and *Slot 2*). Do not reuse the same slot
-from two profiles at the same time — the server assumes one client per slot.
+A slot is **not** a browser name. It does not matter whether the client is
+Chrome or Edge; what matters is that each client has its own slot.
+
+### When one slot is enough
+
+- Syncing bookmarks between **different browsers** (for example, Chrome and
+  Edge) that have separate accounts and do not sync bookmarks with each
+  other.
+- Keeping a **backup** of bookmarks on your own server, in addition to the
+  cloud sync provided by the browser.
+- Keeping a **version history** and being able to roll back to a previous
+  state.
+
+In these cases one slot is enough. All clients send their state to the same
+slot, and the server merges them into one canonical tree.
+
+### When you need several slots
+
+- Two computers with the **same Chrome account**. Chrome already syncs
+  bookmarks between them, so installing the extension on both is
+  unnecessary. If you still want to do it, use **different slots**, so the
+  server sees them as two independent sources.
+- Keeping bookmarks of different profiles (for example, *work* and *home*)
+  isolated from each other, so they do not mix in the merged tree.
+- Testing: you want to see how each client behaves separately.
+
+### Why two clients must not share one slot
+
+A slot is designed for **one client**. If two clients use the same slot:
+
+- every `/sync` overwrites the slot snapshot with that client's tree;
+- the server sees the difference between the two trees as deletions;
+- bookmarks that exist on one client but not on the other are **deleted**
+  from both;
+- the result is chaotic add/remove cycles and lost bookmarks.
+
+If you are about to install the extension on a second computer with the
+same Chrome account, ask yourself: **why?** Chrome already syncs
+bookmarks. The extension only adds value when you need cross-browser sync,
+a server-side backup, or version history.
 
 ---
 
@@ -142,8 +185,8 @@ On `403 password_change_required`:
 
 ## Maintenance
 
-- **Reset snapshot** is not available in the extension. Use the web UI
-  (Maintenance section) instead.
+- **Reset snapshot** is available in the web UI (Maintenance section) as
+  **Reset Slot 1** … **Reset Slot 8**.
 - **Rollback** to a previous version is also done from the web UI.
 
 ---
@@ -187,9 +230,10 @@ All settings are kept in `chrome.storage.local`:
 |---|---|---|
 | `server_url` | string | Server base URL, no trailing slash. |
 | `password` | string | Bearer password. |
-| `slot` | string | `chrome` or `edge`. |
+| `slot` | string | `slot1` … `slot8`. |
 | `interval_minutes` | number | 5, 10, 15, 30, 60, or 120. |
 | `auto_enabled` | boolean | Whether automatic sync is on. |
+| `comment` | string | Browser account email, sent as the slot comment. May be empty. |
 | `bm_state` | object | Runtime state: `lastSyncAt`, `lastStatus`, `lastError`, `autoPaused`, `pendingForce`. |
 
 To reset everything (including the password) open the service worker console
@@ -208,10 +252,13 @@ chrome.storage.local.clear().then(() => chrome.runtime.reload());
 | `bookmarks` | Read and modify the bookmark tree. |
 | `storage` | Save settings and runtime state. |
 | `alarms` | Run periodic syncs. |
+| `identity` | Access the browser profile API. |
+| `identity.email` | Read the account email to send as the slot comment. |
 | `host_permissions: <all_urls>` | The server URL is user-configurable, so any host may be needed. Requests are sent only to the saved server URL. |
 
 No external services are contacted. Only the configured server receives
-network requests.
+network requests. The email is obtained locally from the browser profile
+and is sent only to your own server.
 
 ---
 
@@ -224,6 +271,11 @@ is correct (no trailing slash, correct protocol).
 **`Invalid password` after it worked before.**
 The password was changed on the server (possibly via the web UI). Update it
 in the extension.
+
+**The slot comment is empty in the web UI.**
+The browser is not signed in, or the account is an on-premises account that
+does not expose an email. The extension sends an empty comment. This does
+not affect syncing.
 
 **Bookmarks appear in one browser but not the other.**
 Check whether they live under the `mobile` role. See the *Root folders*
@@ -254,5 +306,5 @@ Open the service worker console and check for errors:
 
 Uninstalling the extension does not change bookmarks or the server state.
 The server's `snapshots` table still holds the last known snapshot for each
-slot; to clear it, use **Reset snapshot** in the web UI or
+slot; to clear it, use **Reset Slot N** in the web UI or
 `POST /reset/<slot>` directly.

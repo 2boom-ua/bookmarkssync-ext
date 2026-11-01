@@ -4,6 +4,7 @@ import { setState, getState } from "./lib/sync.js";
 
 
 var INTERVAL_STEPS = [5, 10, 15, 30, 60, 120];
+var SLOTS = ["slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7", "slot8"];
 
 
 var el = {
@@ -21,7 +22,8 @@ var el = {
 	lastError: document.getElementById("last_error"),
 	errorRow: document.getElementById("error_row"),
 	conflictSection: document.getElementById("conflict-section"),
-	force: document.getElementById("force")
+	force: document.getElementById("force"),
+	toast: document.getElementById("toast")
 };
 
 
@@ -31,6 +33,17 @@ function sendMessage(message) {
 			resolve(response || {});
 		});
 	});
+}
+
+
+var toastTimer = null;
+function showToast(message) {
+	el.toast.textContent = message;
+	el.toast.className = "toast show";
+	if (toastTimer) clearTimeout(toastTimer);
+	toastTimer = setTimeout(function () {
+		el.toast.classList.remove("show");
+	}, 2500);
 }
 
 
@@ -84,8 +97,25 @@ function validate() {
 	}
 	if (!el.password.value) return "Password is required";
 	var slot = el.slot.value;
-	if (slot !== "slot1" && slot !== "slot2") return "Slot is required";
+	if (SLOTS.indexOf(slot) === -1) return "Slot is required";
 	return "";
+}
+
+
+function getProfileEmail() {
+	return new Promise(function (resolve) {
+		try {
+			chrome.identity.getProfileUserInfo({ accountStatus: "ANY" }, function (info) {
+				if (chrome.runtime.lastError) {
+					resolve("");
+					return;
+				}
+				resolve((info && info.email) || "");
+			});
+		} catch (e) {
+			resolve("");
+		}
+	});
 }
 
 
@@ -94,12 +124,15 @@ async function saveSettings() {
 	el.error.textContent = errorText;
 	if (errorText) return false;
 
+	var email = await getProfileEmail();
+
 	await chrome.storage.local.set({
 		server_url: normalizeUrl(el.serverUrl.value),
 		password: el.password.value,
 		slot: el.slot.value,
 		interval_minutes: intervalFromSlider(el.interval.value),
-		auto_enabled: !!el.autoEnabled.checked
+		auto_enabled: !!el.autoEnabled.checked,
+		comment: email
 	});
 	await setState({ autoPaused: false, pendingForce: false, lastError: null });
 	return true;
@@ -169,6 +202,7 @@ async function onSave() {
 	if (!ok) return;
 	el.error.textContent = "";
 	await refreshState();
+	showToast("Settings saved");
 }
 
 
@@ -180,8 +214,14 @@ async function onSyncNow() {
 	var response = await sendMessage({ type: "sync_now" });
 	setBusy(false);
 	await refreshState();
-	if (response && response.ok && response.result && response.result.status === "conflict") {
+	var status = response && response.ok && response.result ? response.result.status : "error";
+	if (status === "ok") {
+		showToast("Sync complete");
+	} else if (status === "conflict") {
+		showToast("Sync conflict");
 		el.conflictSection.classList.remove("hidden");
+	} else {
+		showToast("Sync failed");
 	}
 }
 
@@ -194,13 +234,14 @@ async function onForceSync() {
 	var response = await sendMessage({ type: "force_sync" });
 	setBusy(false);
 	await refreshState();
-	if (response && response.ok && response.result) {
-		if (response.result.status === "ok") {
-			el.conflictSection.classList.add("hidden");
-		}
+	var status = response && response.ok && response.result ? response.result.status : "error";
+	if (status === "ok") {
+		showToast("Force sync complete");
+		el.conflictSection.classList.add("hidden");
+	} else {
+		showToast("Force sync failed");
 	}
 }
-
 
 function setBusy(busy) {
 	el.save.disabled = busy;

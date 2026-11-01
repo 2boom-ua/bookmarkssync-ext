@@ -228,6 +228,29 @@ body {
 .meta-label { color: var(--ink-2); }
 .meta-value { font-weight: 500; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.toast {
+	position: fixed;
+	bottom: 12px;
+	left: 50%;
+	transform: translateX(-50%) translateY(20px);
+	z-index: 2000;
+	padding: 8px 14px;
+	border-radius: 6px;
+	border: 1px solid var(--line);
+	background: var(--bg);
+	color: var(--ink);
+	font-size: 12.5px;
+	font-weight: 500;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.15s linear, transform 0.15s linear;
+	max-width: 280px;
+	text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
 /* conflict */
 .conflict {
 	padding: 10px 12px;
