@@ -180,7 +180,28 @@ async function refreshState() {
 }
 
 
+function generateClientId() {
+	var bytes = new Uint8Array(8);
+	crypto.getRandomValues(bytes);
+	var hex = "";
+	for (var i = 0; i < bytes.length; i++) {
+		hex += bytes[i].toString(16).padStart(2, "0");
+	}
+	return hex;
+}
+
+
+async function ensureClientId() {
+	var stored = await chrome.storage.local.get(["client_id"]);
+	if (stored.client_id) return stored.client_id;
+	var id = generateClientId();
+	await chrome.storage.local.set({ client_id: id });
+	return id;
+}
+
+
 async function loadSettings() {
+	await ensureClientId();
 	var stored = await chrome.storage.local.get([
 		"server_url",
 		"password",
@@ -220,6 +241,8 @@ async function onSyncNow() {
 	} else if (status === "conflict") {
 		showToast("Sync conflict");
 		el.conflictSection.classList.remove("hidden");
+	} else if (status === "slot_in_use") {
+		showToast("Slot is in use by another client");
 	} else {
 		showToast("Sync failed");
 	}
