@@ -308,3 +308,7 @@ Uninstalling the extension does not change bookmarks or the server state.
 The server's `snapshots` table still holds the last known snapshot for each
 slot; to clear it, use **Reset Slot N** in the web UI or
 `POST /reset/<slot>` directly.
+
+## License
+
+Copyright © 2boom, 2026.
