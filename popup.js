@@ -1,6 +1,7 @@
 // Popup UI. Reads and writes settings, triggers sync, shows state.
 
 import { setState, getState } from "./lib/sync.js";
+import { detectBrowser } from "./lib/browser-name.js";
 
 
 var INTERVAL_STEPS = [5, 10, 15, 30, 60, 120];
@@ -125,6 +126,7 @@ async function saveSettings() {
 	if (errorText) return false;
 
 	var email = await getProfileEmail();
+	var browserName = await detectBrowser();
 
 	await chrome.storage.local.set({
 		server_url: normalizeUrl(el.serverUrl.value),
@@ -132,7 +134,8 @@ async function saveSettings() {
 		slot: el.slot.value,
 		interval_minutes: intervalFromSlider(el.interval.value),
 		auto_enabled: !!el.autoEnabled.checked,
-		comment: email
+		comment: email,
+		browser_name: browserName
 	});
 	await setState({ autoPaused: false, pendingForce: false, lastError: null });
 	return true;
