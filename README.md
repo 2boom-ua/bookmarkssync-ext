@@ -5,7 +5,7 @@
 # Bookmarks Sync — Browser Extension
 
 Manifest V3 extension for Chrome and Edge. Keeps bookmarks in sync with a
-self-hosted Bookmarks Sync server.
+self-hosted [Bookmarks Sync server](https://github.com/2boom-ua/bookmarkssync).
 
 ---
 
